@@ -1,86 +1,123 @@
-# Yamagi Quake II
+# Quake II — Mouse-Only Edition
 
-Yamagi Quake II is an enhanced client for id Software's Quake II with
-focus on offline and coop gameplay. Both the gameplay and the graphics
-are unchanged, but many bugs in the last official release were fixed and
-some nice to have features like widescreen support, reliable support for
-high framerates, a modern sound backend based upon OpenAL, support for
-modern game controllers and a modern OpenGL 3.2 renderer were added.
-Unlike most other Quake II source ports Yamagi Quake II is fully 64-bit
-clean. It works perfectly on modern processors and operating systems.
+A fork of [Yamagi Quake II](https://github.com/yquake2/yquake2) adding **full, 100% keyboard-free gameplay and menu navigation** designed for a standard 3-button + scroll wheel mouse (tested on a Logitech M185).
 
-This code is built upon Icculus Quake II, which itself is based on Quake
-II 3.21. Yamagi Quake II is released under the terms of the GPL version
-2. See LICENSE for further information:
+All features are implemented natively in the C client input, HUD, and menu subsystems (`src/client/input/mouseonly.c`) and can be toggled on/off or switched between **4 selectable control presets** directly from **Options → Mouse-Only Options**.
 
-* [LICENSE](https://github.com/yquake2/yquake2/blob/master/LICENSE)
+---
 
-Officially supported operating systems are:
+## Features
 
-* FreeBSD
-* Linux
-* Windows
+- **4 Selectable Mouse-Only Presets** switchable live in-game
+- **Comfortable `RMB + Scroll` Chord Support** (configurable: Jump/Crouch, Switch Weapons, or Speed/Reverse Gear)
+- **100% Mouse-Only Menus, Cinematics & Console Escape** (never need to touch `Esc` or arrow keys)
+- **Frame-Rate Independent Smoothed Strafing** (consistent feel at 60–240+ FPS)
+- **Lightweight On-Screen HUD Indicators** (mode badge, 5-step throttle bar, `[FIRE]` / `[CROUCH]` status, and a 6-way Radial Wheel)
+- **Clean Toggle Back to Vanilla Controls** (`mo_enable 0` restores standard Yamagi Quake II mouse + keyboard behavior)
 
-Beside theses Yamagi Quake II has community support for MacOS and most
-other unixoid operating systems, including NetBSD, OpenBSD and Solaris.
+---
 
+## Menu & Pause Controls (All Presets)
 
-## Addons and partner projects
+| Input | Action |
+| :--- | :--- |
+| **Any Click** *(title demo / cutscene)* | Open Main Menu / skip cinematic |
+| **Double Middle-Click** *(Presets 1–3)* | Open Pause / Main Menu (`Esc`) |
+| **Quick Double-Tap Right-Click** *(Preset 4)* | Open Pause / Main Menu (`Esc`) |
+| **Scroll Up / Down** | Move menu cursor Up / Down |
+| **Left Click** | Select / Confirm (`Enter`) and cycle options |
+| **Hold Right Click + Scroll Up / Down** | Adjust sliders & cycle options Left / Right |
+| **Right Click Tap** *(no scroll)* | Go Back / Close Menu (`Esc`) *(also exits Console)* |
 
-This repository contains Yamagi Quake II itself. The official addons
-have their own repositories:
+---
 
-* [The Reckoning](https://github.com/yquake2/xatrix)
-* [Ground Zero](https://github.com/yquake2/rogue)
-* [ThreeWave's Capture The Flag](https://github.com/yquake2/ctf)
+## Control Presets
 
-Yamagi Quake II Remaster is a project providing optional support for the
-assets of Quake II Remaster by Nightdive Studios and has a less
-conservative approach in regards to new features. It also lives in it's
-own repository:
+Switch presets anytime in **Options → Mouse-Only Options → Control Preset** (or via `mo_preset 0..3`).
 
-* [Yamagi Quake II Remaster](https://github.com/yquake2/yquake2remaster)
+### 1. `hold-to-walk` *(Default — `mo_preset 0`)*
+Classic instant stop-and-go movement with on-demand strafing.
+- **Mouse X / Y:** Full freelook
+- **Left Click:** Fire
+- **Hold Right Click:** Move Forward *(steer by aiming; release to stop immediately)*
+- **Hold Right Click + Scroll:** Wheel Up = **Jump**, Wheel Down = **Toggle Crouch** *(configurable)*
+- **Scroll Alone:** Next / Previous Weapon
+- **Middle Click:** Hold = **Strafe Mode** (`X` = strafe, `Y` = forward/back) • Short Tap = **Jump** • Double-Click = **Pause Menu**
 
+### 2. `strafe + throttle` *(`mo_preset 1`)*
+Hands-free cruise throttle with right-click dodge strafing.
+- **Mouse X / Y:** Full freelook
+- **Left Click:** Fire *(works while strafing)*
+- **Scroll Alone:** 5-step Movement Throttle (`RUN` / `WALK` / `STOP` / `BACK` / `BACK++`)
+- **Hold Right Click:** **Strafe Mode** (`X` = strafe, `Y` = forward/back or pitch)
+- **Hold Right Click + Scroll:** Next / Previous Weapon *(configurable)*
+- **Middle Click:** Short Tap = **Jump** • Hold = **Crouch** • Double-Click = **Pause Menu**
 
-## Development
+### 3. `toggle + radial` *(`mo_preset 2`)*
+Low-strain toggle mode with an on-screen 6-way radial wheel.
+- **Mouse X / Y:** Aim Mode = freelook • Strafe Mode = strafe + forward/back
+- **Left Click:** Fire *(or confirm highlighted radial item)*
+- **Right Click:** Tap = **Toggle Aim ↔ Strafe Mode** • Hold + Scroll = **Jump / Crouch** *(won't toggle mode)*
+- **Scroll Alone:** Next / Previous Weapon
+- **Middle Click:** Hold = **6-Way Radial Wheel** (`AUTO-WALK`, `USE ITEM`, `NEXT ITEM`, `CROUCH`, `QUICKSAVE`, `MENU`) • Short Tap = **Jump** • Double-Click = **Pause Menu**
 
-Yamagi Quake II is a community driven project and lives from community
-involvement. Please report bugs in our issue tracker:
+### 4. `twin-strafe` *(`mo_preset 3`)*
+Pure uninterrupted mouse look with dedicated left/right strafe buttons.
+- **Mouse X / Y:** Always full freelook
+- **Hold Left Click:** Strafe Left
+- **Hold Right Click:** Strafe Right
+- **Hold Left + Right Click Together:** Move Forward *(lift either finger to peel straight into a strafe)*
+- **Tap Middle Click:** Toggle **Fire ON / OFF** *(shown as `[FIRE]` on the HUD)*
+- **Scroll Down (alone):** Smooth Backpedal *(roll continuously to walk backward)*
+- **Scroll Up (alone):** Stop backpedal if active, otherwise **Next Weapon**
+- **Hold Right Click + Scroll:** Wheel Up = **Jump**, Wheel Down = **Toggle Crouch** *(configurable)*
+- **Quick Double-Tap Right Click:** Open Pause / Main Menu (`Esc`)
 
-* [Issue Tracker](https://github.com/yquake2/yquake2/issues)
+---
 
-We are always open to code contributions, no matter if they are small
-bugfixes or bigger features. However, Yamagi Quake II is a conservative
-project with big focus on stability and backward compatibility. We don't
-accept breaking changes. When in doubt please open an issue and ask if a
-contribution is welcome before putting too much work into it. Open a
-pull request to submit code:
+## Console Variables (`cvars`)
 
-* [Pull Requests](https://github.com/yquake2/yquake2/pulls)
+All settings are saved automatically in `config.cfg` and exposed in **Options → Mouse-Only Options**:
 
-Also have a look at our contributors guide:
+| Cvar | Default | Values / Description |
+| :--- | :--- | :--- |
+| `mo_enable` | `1` | `0` = Off (vanilla), `1` = On |
+| `mo_preset` | `0` | `0` = Hold-to-Walk, `1` = Strafe + Throttle, `2` = Toggle + Radial, `3` = Twin-Strafe |
+| `mo_rmb_scroll` | `0` | `0` = Preset Default, `1` = Jump/Crouch, `2` = Switch Weapons, `3` = Speed/Reverse Gear |
+| `mo_strafe_yaxis` | `0` | `0` = Forward/Back, `1` = Aim Up/Down (Pitch) while in Strafe Mode |
+| `mo_strafe_sens` | `1.5` | `0.5`–`5.0` strafe responsiveness multiplier |
+| `mo_doubleclick_ms` | `320` | `150`–`600` double-click window (ms) for opening Pause Menu |
+| `mo_hud` | `1` | `0` = Hide, `1` = Show HUD mode badge, throttle bar & radial overlay |
 
-* [Contributors Guide](https://github.com/yquake2/yquake2/blob/master/doc/080_contributing.md)
+---
 
+## Quick Start (Windows Release)
 
-## Documentation
+> **Note:** Like upstream Yamagi Quake II, this release contains **only the open-source engine binaries**—you must own a copy of Quake II (Steam, GOG, or retail CD) to supply the `baseq2` game data (`pak0.pak`, `pak1.pak`, `pak2.pak`, etc.).
 
-Yamagi Quake II has rather extensive documentation covering all relevant
-areas from installation and configuration to package building. Have a
-look at the documentation index:
+1. Download and extract the latest `quake2-mouseonly-win64-*.zip` from [Releases](https://github.com/cleerline/quake2-mouseonly/releases).
+2. Either:
+   - **Steam users:** Double-click `play-with-steam.bat` (or run `yquake2.exe -datadir "C:\Program Files (x86)\Steam\steamapps\common\Quake 2"`), **or**
+   - **Portable setup:** Copy your `baseq2/pak0.pak` (and `pak1.pak`, `pak2.pak`, `players/`, `video/`) into the extracted `baseq2/` folder next to `game.dll`, then run `yquake2.exe`.
+3. Mouse-Only Mode is enabled by default—click anywhere to enter the Main Menu, and customize presets under **Options → Mouse-Only Options**.
 
-* [Documentation Index](https://github.com/yquake2/yquake2/blob/master/doc/010_index.md)
+---
 
+## Building from Source (Windows / MSVC)
 
-## Releases
+1. Install **Visual Studio 2022/2026** (with Desktop C++ & CMake tools) and **Git**.
+2. Download [dhewm3-libs](https://github.com/dhewm/dhewm3-libs) and extract `x86_64-w64-mingw32`.
+3. Configure and build:
 
-Yamagi Quake II releases at an irregular schedule. The official releases
-with source code tarballs and prebuild Windows binaries can be found at
-the homepage:
+```powershell
+cmake -A x64 -DSDL3_SUPPORT=OFF -DYQUAKE2LIBS="path/to/dhewm3-libs/x86_64-w64-mingw32" -S . -B build
+cmake --build build --config Release --parallel
+```
 
-* [Homepage](https://www.yamagi.org/quake2/)
+Copy `SDL2.dll`, `OpenAL32.dll`, and `libcurl-4.dll` (also as `curl.dll`) from `dhewm3-libs/x86_64-w64-mingw32/bin/` next to `build/release/Release/yquake2.exe`.
 
-Our CI builds **unsupported** Linux, MacOS and Windows binaries at every
-commit. The artifacts can be found here:
+---
 
-* [Github Actions](https://github.com/yquake2/yquake2/actions)
+## Upstream & License
+
+Based on [Yamagi Quake II](https://www.yamagi.org/quake2/) (built upon Icculus Quake II / id Software's Quake II 3.21), released under the **GNU General Public License v2.0**. See [LICENSE](LICENSE) and [doc/010_index.md](doc/010_index.md) for upstream documentation.
