@@ -38,6 +38,7 @@
 
 #include "header/input.h"
 #include "header/gyro.h"
+#include "header/mouseonly.h"
 #include "../header/keyboard.h"
 #include "../header/client.h"
 
@@ -862,12 +863,20 @@ IN_Update(void)
 		switch (event.type)
 		{
 			case SDL_MOUSEWHEEL:
+				if (MO_HandleMouseWheel(event.wheel.y))
+				{
+					break;
+				}
 				Key_Event((event.wheel.y > 0 ? K_MWHEELUP : K_MWHEELDOWN), true, true);
 				Key_Event((event.wheel.y > 0 ? K_MWHEELUP : K_MWHEELDOWN), false, true);
 				break;
 
 			case SDL_MOUSEBUTTONDOWN:
 			case SDL_MOUSEBUTTONUP:
+				if (MO_HandleMouseButton(event.button.button, (event.type == SDL_MOUSEBUTTONDOWN)))
+				{
+					break;
+				}
 				switch (event.button.button)
 				{
 					case SDL_BUTTON_LEFT:
@@ -988,6 +997,7 @@ IN_Update(void)
 					case SDL_WINDOWEVENT_FOCUS_LOST:
 					{
 						Key_MarkAllUp();
+						MO_ResetState();
 
 						if (windowed_pauseonfocuslost->value != 1)
 						{
@@ -1789,7 +1799,38 @@ IN_Move(usercmd_t *cmd)
 	old_mouse_x = mouse_x;
 	old_mouse_y = mouse_y;
 
-	if (mouse_x || mouse_y)
+	if (MO_IsEnabled())
+	{
+		float raw_dx = mouse_x;
+		float raw_dy = mouse_y;
+		float scaled_dx = mouse_x;
+		float scaled_dy = mouse_y;
+
+		if (scaled_dx || scaled_dy)
+		{
+			if (!exponential_speedup->value)
+			{
+				scaled_dx *= sensitivity->value;
+				scaled_dy *= sensitivity->value;
+			}
+			else
+			{
+				if ((scaled_dx > MOUSE_MIN) || (scaled_dy > MOUSE_MIN) ||
+					(scaled_dx < -MOUSE_MIN) || (scaled_dy < -MOUSE_MIN))
+				{
+					scaled_dx = (scaled_dx * scaled_dx * scaled_dx) / 4;
+					scaled_dy = (scaled_dy * scaled_dy * scaled_dy) / 4;
+
+					scaled_dx = Q_clamp(scaled_dx, -MOUSE_MAX, MOUSE_MAX);
+					scaled_dy = Q_clamp(scaled_dy, -MOUSE_MAX, MOUSE_MAX);
+				}
+			}
+		}
+
+		MO_ApplyMove(cmd, raw_dx, raw_dy, scaled_dx, scaled_dy);
+		mouse_x = mouse_y = 0;
+	}
+	else if (mouse_x || mouse_y)
 	{
 		if (!exponential_speedup->value)
 		{
@@ -1946,6 +1987,7 @@ In_FlushQueue(void)
 {
 	SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
 	Key_MarkAllUp();
+	MO_ResetState();
 	IN_JoyAltSelectorUp();
 }
 
@@ -2946,6 +2988,7 @@ IN_Init(void)
 
 	SDL_StartTextInput();
 
+	MO_Init();
 	IN_Controller_Init(false);
 
 	Com_Printf("------------------------------------\n\n");

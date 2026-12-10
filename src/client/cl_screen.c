@@ -26,6 +26,7 @@
  */
 
 #include "header/client.h"
+#include "input/header/mouseonly.h"
 
 static float scr_con_current; /* aproaches scr_conlines at scr_conspeed */
 static float scr_conlines; /* 0.0 to 1.0 lines of console to display */
@@ -1768,6 +1769,7 @@ SCR_UpdateScreen(void)
 
 			SCR_DrawStats();
 			SCR_DrawSpeed();
+			MO_DrawHUD();
 
 			if (cl.frame.playerstate.stats[STAT_LAYOUTS] & 1)
 			{

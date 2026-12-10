@@ -27,6 +27,7 @@
 
 #include "header/client.h"
 #include "input/header/input.h"
+#include "input/header/mouseonly.h"
 
 static cvar_t *cl_nodelta;
 static cvar_t *cl_centertime;
@@ -711,6 +712,8 @@ CL_FinalizeCmd(void)
 	{
 		cmd->buttons |= BUTTON_ANY;
 	}
+
+	MO_FinalizeCmd(cmd);
 
 	cmd->impulse = in_impulse;
 	in_impulse = 0;

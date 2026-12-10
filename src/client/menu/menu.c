@@ -32,6 +32,7 @@
 #include <ctype.h>
 #include "../header/client.h"
 #include "../input/header/gyro.h"
+#include "../input/header/mouseonly.h"
 #include "../sound/header/local.h"
 #include "header/qmenu.h"
 
@@ -58,6 +59,7 @@ static void M_Menu_StartServer_f(void);
 static void M_Menu_DMOptions_f(void);
 void M_Menu_Video_f(void);
 static void M_Menu_Options_f(void);
+static void M_Menu_MouseOnly_f(void);
 static void M_Menu_Keys_f(void);
 static void M_Menu_Joy_f(void);
 static void M_Menu_ControllerButtons_f(void);
@@ -399,7 +401,14 @@ Default_MenuKey(menuframework_s *m, int key)
 			break;
 
 		case K_ENTER:
-			if (Menu_SelectItem(m))
+			if (MO_IsEnabled() && item && item->type == MTYPE_SPINCONTROL)
+			{
+				if (Menu_SlideItem(m, 1))
+				{
+					sound = menu_move_sound;
+				}
+			}
+			else if (Menu_SelectItem(m))
 			{
 				sound = menu_move_sound;
 			}
@@ -2294,11 +2303,234 @@ M_Menu_Joy_f(void)
 }
 
 /*
+ * MOUSE-ONLY OPTIONS MENU
+ */
+
+static menuframework_s s_mouseonly_menu;
+static menulist_s s_mo_enable_box;
+static menulist_s s_mo_preset_box;
+static menulist_s s_mo_rmb_scroll_box;
+static menulist_s s_mo_strafe_yaxis_box;
+static menuslider_s s_mo_strafe_sens_slider;
+static menuslider_s s_mo_doubleclick_slider;
+static menulist_s s_mo_hud_box;
+static menuseparator_s s_mo_hint_lines[3];
+
+static void
+MouseOnlyUpdateHints(void)
+{
+	switch (s_mo_preset_box.curvalue)
+	{
+		case MO_PRESET_HOLD_WALK:
+			s_mo_hint_lines[0].generic.name = "RMB hold: walk  MMB hold: strafe";
+			s_mo_hint_lines[1].generic.name = "MMB tap: jump   MMB x2: menu";
+			s_mo_hint_lines[2].generic.name = "Wheel: weapons  RMB+Wheel: chord";
+			break;
+
+		case MO_PRESET_STRAFE_THROTTLE:
+			s_mo_hint_lines[0].generic.name = "RMB hold: strafe  Wheel: throttle";
+			s_mo_hint_lines[1].generic.name = "MMB tap: jump     MMB hold: crouch";
+			s_mo_hint_lines[2].generic.name = "MMB x2: menu      RMB+Wheel: chord";
+			break;
+
+		case MO_PRESET_TOGGLE_RADIAL:
+			s_mo_hint_lines[0].generic.name = "RMB tap: toggle aim/strafe mode";
+			s_mo_hint_lines[1].generic.name = "MMB hold: radial  MMB tap: jump";
+			s_mo_hint_lines[2].generic.name = "MMB x2: menu      RMB+Wheel: chord";
+			break;
+
+		case MO_PRESET_TWIN_STRAFE:
+			s_mo_hint_lines[0].generic.name = "LMB/RMB: strafe L/R  Both: forward";
+			s_mo_hint_lines[1].generic.name = "MMB tap: toggle fire  RMB x2: menu";
+			s_mo_hint_lines[2].generic.name = "Wheel dn: back  up: weap  RMB+Whl: chord";
+			break;
+
+		default:
+			s_mo_hint_lines[0].generic.name = "";
+			s_mo_hint_lines[1].generic.name = "";
+			s_mo_hint_lines[2].generic.name = "";
+			break;
+	}
+}
+
+static void
+MouseOnlyEnableFunc(void *unused)
+{
+	Cvar_SetValue("mo_enable", (float)s_mo_enable_box.curvalue);
+	MO_ResetState();
+}
+
+static void
+MouseOnlyPresetFunc(void *unused)
+{
+	Cvar_SetValue("mo_preset", (float)s_mo_preset_box.curvalue);
+	MouseOnlyUpdateHints();
+}
+
+static void
+MouseOnlyRmbScrollFunc(void *unused)
+{
+	Cvar_SetValue("mo_rmb_scroll", (float)s_mo_rmb_scroll_box.curvalue);
+}
+
+static void
+MouseOnlyStrafeYAxisFunc(void *unused)
+{
+	Cvar_SetValue("mo_strafe_yaxis", (float)s_mo_strafe_yaxis_box.curvalue);
+}
+
+static void
+MouseOnlyHudFunc(void *unused)
+{
+	Cvar_SetValue("mo_hud", (float)s_mo_hud_box.curvalue);
+}
+
+static void
+MouseOnly_MenuInit(void)
+{
+	static const char *onoff_names[] =
+	{
+		"off",
+		"on",
+		NULL
+	};
+
+	static const char *preset_names[] =
+	{
+		"hold-to-walk",
+		"strafe + throttle",
+		"toggle + radial",
+		"twin-strafe",
+		NULL
+	};
+
+	static const char *rmbscroll_names[] =
+	{
+		"preset default",
+		"jump / crouch",
+		"switch weapons",
+		"speed / reverse",
+		NULL
+	};
+
+	static const char *strafe_y_names[] =
+	{
+		"forward / back",
+		"aim up / down",
+		NULL
+	};
+
+	unsigned short int y = 0;
+	float scale = SCR_GetMenuScale();
+	int i;
+
+	s_mouseonly_menu.x = (int)(viddef.width * 0.50f);
+	s_mouseonly_menu.nitems = 0;
+
+	s_mo_enable_box.generic.type = MTYPE_SPINCONTROL;
+	s_mo_enable_box.generic.x = 0;
+	s_mo_enable_box.generic.y = y;
+	s_mo_enable_box.generic.name = "mouse-only mode";
+	s_mo_enable_box.generic.callback = MouseOnlyEnableFunc;
+	s_mo_enable_box.itemnames = onoff_names;
+	s_mo_enable_box.curvalue = (Cvar_VariableValue("mo_enable") != 0.0f);
+
+	s_mo_preset_box.generic.type = MTYPE_SPINCONTROL;
+	s_mo_preset_box.generic.x = 0;
+	s_mo_preset_box.generic.y = (y += 14);
+	s_mo_preset_box.generic.name = "control preset";
+	s_mo_preset_box.generic.callback = MouseOnlyPresetFunc;
+	s_mo_preset_box.itemnames = preset_names;
+	s_mo_preset_box.curvalue = (int)ClampCvar(0, 3, Cvar_VariableValue("mo_preset"));
+
+	s_mo_rmb_scroll_box.generic.type = MTYPE_SPINCONTROL;
+	s_mo_rmb_scroll_box.generic.x = 0;
+	s_mo_rmb_scroll_box.generic.y = (y += 10);
+	s_mo_rmb_scroll_box.generic.name = "RMB + scroll";
+	s_mo_rmb_scroll_box.generic.callback = MouseOnlyRmbScrollFunc;
+	s_mo_rmb_scroll_box.itemnames = rmbscroll_names;
+	s_mo_rmb_scroll_box.curvalue = (int)ClampCvar(0, 3, Cvar_VariableValue("mo_rmb_scroll"));
+
+	s_mo_strafe_yaxis_box.generic.type = MTYPE_SPINCONTROL;
+	s_mo_strafe_yaxis_box.generic.x = 0;
+	s_mo_strafe_yaxis_box.generic.y = (y += 10);
+	s_mo_strafe_yaxis_box.generic.name = "strafe Y-axis";
+	s_mo_strafe_yaxis_box.generic.callback = MouseOnlyStrafeYAxisFunc;
+	s_mo_strafe_yaxis_box.itemnames = strafe_y_names;
+	s_mo_strafe_yaxis_box.curvalue = (int)ClampCvar(0, 1, Cvar_VariableValue("mo_strafe_yaxis"));
+
+	s_mo_strafe_sens_slider.generic.type = MTYPE_SLIDER;
+	s_mo_strafe_sens_slider.generic.x = 0;
+	s_mo_strafe_sens_slider.generic.y = (y += 14);
+	s_mo_strafe_sens_slider.generic.name = "strafe speed";
+	s_mo_strafe_sens_slider.cvar = "mo_strafe_sens";
+	s_mo_strafe_sens_slider.minvalue = 0.5f;
+	s_mo_strafe_sens_slider.maxvalue = 5.0f;
+	s_mo_strafe_sens_slider.slidestep = 0.1f;
+	s_mo_strafe_sens_slider.printformat = "%.1f";
+
+	s_mo_doubleclick_slider.generic.type = MTYPE_SLIDER;
+	s_mo_doubleclick_slider.generic.x = 0;
+	s_mo_doubleclick_slider.generic.y = (y += 10);
+	s_mo_doubleclick_slider.generic.name = "double-click ms";
+	s_mo_doubleclick_slider.cvar = "mo_doubleclick_ms";
+	s_mo_doubleclick_slider.minvalue = 150.0f;
+	s_mo_doubleclick_slider.maxvalue = 600.0f;
+	s_mo_doubleclick_slider.slidestep = 25.0f;
+	s_mo_doubleclick_slider.printformat = "%.0f";
+
+	s_mo_hud_box.generic.type = MTYPE_SPINCONTROL;
+	s_mo_hud_box.generic.x = 0;
+	s_mo_hud_box.generic.y = (y += 14);
+	s_mo_hud_box.generic.name = "show mode HUD";
+	s_mo_hud_box.generic.callback = MouseOnlyHudFunc;
+	s_mo_hud_box.itemnames = onoff_names;
+	s_mo_hud_box.curvalue = (Cvar_VariableValue("mo_hud") != 0.0f);
+
+	y += 18;
+	for (i = 0; i < 3; i++)
+	{
+		s_mo_hint_lines[i].generic.type = MTYPE_SEPARATOR;
+		s_mo_hint_lines[i].generic.x = (int)(128 * scale);
+		s_mo_hint_lines[i].generic.y = y + i * 10;
+	}
+
+	MouseOnlyUpdateHints();
+
+	Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_enable_box);
+	Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_preset_box);
+	Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_rmb_scroll_box);
+	Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_strafe_yaxis_box);
+	Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_strafe_sens_slider);
+	Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_doubleclick_slider);
+	Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_hud_box);
+
+	for (i = 0; i < 3; i++)
+	{
+		Menu_AddItem(&s_mouseonly_menu, (void *)&s_mo_hint_lines[i]);
+	}
+
+	Menu_SetStatusBar(&s_mouseonly_menu, "LMB: select   RMB+Wheel: adjust   RMB: back");
+	Menu_Center(&s_mouseonly_menu);
+}
+
+static void
+M_Menu_MouseOnly_f(void)
+{
+	MouseOnly_MenuInit();
+	s_mouseonly_menu.draw = Default_MenuDraw;
+	s_mouseonly_menu.key  = Default_MenuKey;
+
+	M_PushMenu(&s_mouseonly_menu);
+}
+
+/*
  * CONTROLS MENU
  */
 
 static menuframework_s s_options_menu;
 static menuaction_s s_options_defaults_action;
+static menuaction_s s_options_mouseonly_action;
 static menuaction_s s_options_customize_options_action;
 static menuaction_s s_options_customize_joy_action;
 static menuslider_s s_options_sensitivity_slider;
@@ -2346,6 +2578,12 @@ CrosshairColorFunc(void *unused)
 	Cvar_SetValue("crosshair_color_r", color_values[idx][0]);
 	Cvar_SetValue("crosshair_color_g", color_values[idx][1]);
 	Cvar_SetValue("crosshair_color_b", color_values[idx][2]);
+}
+
+static void
+MouseOnlyOptionsFunc(void *unused)
+{
+	M_Menu_MouseOnly_f();
 }
 
 static void
@@ -2680,6 +2918,12 @@ Options_MenuInit(void)
 		s_options_customize_joy_action.generic.callback = CustomizeJoyFunc;
 	}
 
+	s_options_mouseonly_action.generic.type = MTYPE_ACTION;
+	s_options_mouseonly_action.generic.x = 0;
+	s_options_mouseonly_action.generic.y = (y += 10);
+	s_options_mouseonly_action.generic.name = "mouse-only options";
+	s_options_mouseonly_action.generic.callback = MouseOnlyOptionsFunc;
+
 	s_options_customize_options_action.generic.type = MTYPE_ACTION;
 	s_options_customize_options_action.generic.x = 0;
 	s_options_customize_options_action.generic.y = (y += 10);
@@ -2718,6 +2962,7 @@ Options_MenuInit(void)
 	{
 		Menu_AddItem(&s_options_menu, (void *)&s_options_customize_joy_action);
 	}
+	Menu_AddItem(&s_options_menu, (void *)&s_options_mouseonly_action);
 	Menu_AddItem(&s_options_menu, (void *)&s_options_customize_options_action);
 	Menu_AddItem(&s_options_menu, (void *)&s_options_defaults_action);
 	Menu_AddItem(&s_options_menu, (void *)&s_options_console_action);
@@ -6321,6 +6566,7 @@ M_Init(void)
 	Cmd_AddCommand("menu_multiplayer_keys", M_Menu_Multiplayer_Keys_f);
 	Cmd_AddCommand("menu_video", M_Menu_Video_f);
 	Cmd_AddCommand("menu_options", M_Menu_Options_f);
+	Cmd_AddCommand("menu_mouseonly", M_Menu_MouseOnly_f);
 	Cmd_AddCommand("menu_keys", M_Menu_Keys_f);
 	Cmd_AddCommand("menu_joy", M_Menu_Joy_f);
 	Cmd_AddCommand("menu_gyro", M_Menu_Gyro_f);
