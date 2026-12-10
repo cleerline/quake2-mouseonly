@@ -48,6 +48,8 @@ qboolean VID_HasRenderer(const char *renderer);
 void	VID_Init(void);
 void	VID_Shutdown(void);
 void	VID_CheckChanges(void);
+void	VID_Resize(int width, int height);
+qboolean VID_HasFastResize(void);
 
 void	VID_MenuInit(void);
 void	VID_MenuDraw(void);
@@ -63,6 +65,7 @@ qboolean GLimp_Init(void);
 void GLimp_Shutdown(void);
 qboolean GLimp_InitGraphics(int fullscreen, int *pwidth, int *pheight);
 void GLimp_ShutdownGraphics(void);
+void GLimp_HandleWindowResize(int width, int height);
 void GLimp_GrabInput(qboolean grab);
 float GLimp_GetRefreshRate(void);
 qboolean GLimp_GetDesktopMode(int *pwidth, int *pheight);

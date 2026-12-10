@@ -1568,9 +1568,9 @@ RE_SetMode(void)
 	*/
 	if ((err = SWimp_SetMode(&vid.width, &vid.height, r_mode->value, fullscreen)) == rserr_ok)
 	{
-		if (r_mode->value == -1)
+		if (r_mode->value == -1 || r_mode->value == -3)
 		{
-			sw_state.prev_mode = 4; /* safe default for custom mode */
+			sw_state.prev_mode = 4; /* safe default for custom/resizable mode */
 		}
 		else
 		{

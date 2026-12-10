@@ -241,8 +241,9 @@ ResetDefaults(void *unused)
 	VID_MenuInit();
 }
 
-#define CUSTOM_MODE_NAME "[Custom    ]"
-#define AUTO_MODE_NAME   "[Auto      ]"
+#define CUSTOM_MODE_NAME    "[Custom    ]"
+#define AUTO_MODE_NAME      "[Auto      ]"
+#define RESIZABLE_MODE_NAME "[Resizable ]"
 
 static renderer_type
 CurrentRendererByCvar(void)
@@ -334,6 +335,12 @@ ApplyChanges(void *unused)
 	else if (strcmp(s_mode_list.itemnames[s_mode_list.curvalue], CUSTOM_MODE_NAME) == 0)
 	{
 		Cvar_SetValue("r_mode", -1);
+		restart = true;
+	}
+	else if (strcmp(s_mode_list.itemnames[s_mode_list.curvalue], RESIZABLE_MODE_NAME) == 0)
+	{
+		Cvar_SetValue("r_mode", -3);
+		s_fs_box.curvalue = 0;
 		restart = true;
 	}
 	else
@@ -474,7 +481,7 @@ VID_MenuInit(void)
 	renderers[numrenderer] = CUSTOM_MODE_NAME;
 
 	// Generate mode list.
-	static const char *resolutions[NUMMODES + 3];
+	static const char *resolutions[NUMMODES + 4];
 
 	for (int i = 0; i < NUMMODES; i++)
 	{
@@ -483,7 +490,8 @@ VID_MenuInit(void)
 
 	resolutions[NUMMODES] = AUTO_MODE_NAME;
 	resolutions[NUMMODES + 1] = CUSTOM_MODE_NAME;
-	resolutions[NUMMODES + 2] = NULL;
+	resolutions[NUMMODES + 2] = RESIZABLE_MODE_NAME;
+	resolutions[NUMMODES + 3] = NULL;
 
 	const renderer_type current_renderer = CurrentRendererByCvar();
 
@@ -610,13 +618,18 @@ VID_MenuInit(void)
 	}
 	else if (r_mode->value == -2)
 	{
-		// 'auto' is before 'custom'
-		s_mode_list.curvalue = GetCustomValue(&s_mode_list) - 1;
+		// 'auto'
+		s_mode_list.curvalue = NUMMODES;
+	}
+	else if (r_mode->value == -3)
+	{
+		// 'resizable'
+		s_mode_list.curvalue = NUMMODES + 2;
 	}
 	else
 	{
 		// 'custom'
-		s_mode_list.curvalue = GetCustomValue(&s_mode_list);
+		s_mode_list.curvalue = NUMMODES + 1;
 	}
 
 	s_brightness_slider.generic.type = MTYPE_SLIDER;

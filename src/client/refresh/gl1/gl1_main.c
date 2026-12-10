@@ -1431,9 +1431,9 @@ R_SetMode(void)
 	if ((err = SetMode_impl(&vid.width, &vid.height, r_mode->value,
 					 fullscreen)) == rserr_ok)
 	{
-		if (r_mode->value == -1)
+		if (r_mode->value == -1 || r_mode->value == -3)
 		{
-			gl_state.prev_mode = 4; /* safe default for custom mode */
+			gl_state.prev_mode = 4; /* safe default for custom/resizable mode */
 		}
 		else
 		{
@@ -2113,6 +2113,18 @@ extern void RI_EndFrame(void);
 RI_EndWorldRenderpass
 =====================
 */
+static void
+RI_Resize(int width, int height)
+{
+	if (width <= 0 || height <= 0)
+	{
+		return;
+	}
+
+	vid.width = width;
+	vid.height = height;
+}
+
 static qboolean
 RI_EndWorldRenderpass( void )
 {
@@ -2134,6 +2146,7 @@ GetRefAPI(refimport_t imp)
 	re.PrepareForWindow = RI_PrepareForWindow;
 	re.InitContext = RI_InitContext;
 	re.GetDrawableSize = RI_GetDrawableSize;
+	re.Resize = RI_Resize;
 	re.ShutdownContext = RI_ShutdownContext;
 	re.IsVSyncActive = RI_IsVSyncActive;
 	re.BeginRegistration = RI_BeginRegistration;

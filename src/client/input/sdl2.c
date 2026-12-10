@@ -1046,6 +1046,12 @@ IN_Update(void)
 						break;
 					}
 
+					case SDL_WINDOWEVENT_SIZE_CHANGED:
+					{
+						GLimp_HandleWindowResize(event.window.data1, event.window.data2);
+						break;
+					}
+
 					case SDL_WINDOWEVENT_SHOWN:
 					{
 						if (cl_unpaused_scvis->value > 0)

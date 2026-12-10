@@ -6599,6 +6599,53 @@ M_Init(void)
 }
 
 void
+M_HandleResize(void)
+{
+	int i;
+
+	for (i = 0; i < m_menudepth; i++)
+	{
+		menuframework_s *menu = m_layers[i];
+
+		if (!menu)
+		{
+			continue;
+		}
+
+		if (menu == &s_main)
+		{
+			InitMainMenu();
+			s_main.draw = M_Main_Draw;
+			s_main.key = Default_MenuKey;
+			Menu_AdjustCursor(&s_main, 1);
+		}
+		else if (menu == &s_options_menu)
+		{
+			int cursor = menu->cursor;
+			Options_MenuInit();
+			s_options_menu.cursor = cursor;
+		}
+		else if (menu == &s_mouseonly_menu)
+		{
+			int cursor = menu->cursor;
+			MouseOnly_MenuInit();
+			s_mouseonly_menu.cursor = cursor;
+		}
+		else if (menu->banner && strcmp(menu->banner, "m_banner_video") == 0)
+		{
+			menu->x = (int)(viddef.width * 0.50f);
+			Menu_Center(menu);
+			menu->x -= 8;
+		}
+		else
+		{
+			menu->x = viddef.width / 2;
+			Menu_Center(menu);
+		}
+	}
+}
+
+void
 M_Draw(void)
 {
 	menuframework_s *menu;

@@ -488,9 +488,9 @@ GL3_SetMode(void)
 
 	if ((err = SetMode_impl(&vid.width, &vid.height, r_mode->value, fullscreen)) == rserr_ok)
 	{
-		if (r_mode->value == -1)
+		if (r_mode->value == -1 || r_mode->value == -3)
 		{
-			gl3state.prev_mode = 4; /* safe default for custom mode */
+			gl3state.prev_mode = 4; /* safe default for custom/resizable mode */
 		}
 		else
 		{
@@ -2274,6 +2274,16 @@ GL3_EndWorldRenderpass( void )
 	return true;
 }
 
+static void
+GL3_Resize(int width, int height)
+{
+	if (width > 0 && height > 0)
+	{
+		vid.width = width;
+		vid.height = height;
+	}
+}
+
 Q2_DLL_EXPORTED refexport_t
 GetRefAPI(refimport_t imp)
 {
@@ -2319,6 +2329,7 @@ GetRefAPI(refimport_t imp)
 	re.BeginFrame = GL3_BeginFrame;
 	re.EndWorldRenderpass = GL3_EndWorldRenderpass;
 	re.EndFrame = GL3_EndFrame;
+	re.Resize = GL3_Resize;
 
     // Tell the client that we're unsing the
 	// new renderer restart API.

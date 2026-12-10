@@ -217,6 +217,9 @@ typedef struct
 
 	void 	(EXPORT *DrawPicScaledCol) (int x, int y, const char *pic, float factor, const float color[3]);
 
+	// Updates renderer dimensions dynamically when window is resized (optional)
+	void	(EXPORT *Resize) (int width, int height);
+
 	//void	(EXPORT *AppActivate)( qboolean activate );
 } refexport_t;
 

@@ -252,6 +252,8 @@ VID_ListModes_f(void)
 		Com_Printf("  %s\n", vid_modes[i].description);
 	}
 	Com_Printf("  Mode -1: r_customwidth x r_customheight\n");
+	Com_Printf("  Mode -2: Desktop resolution (auto)\n");
+	Com_Printf("  Mode -3: Resizable window (scales resolution with window)\n");
 }
 
 /*
@@ -565,6 +567,56 @@ VID_CheckChanges(void)
 	{
 		cl.refresh_prepped = false;
 	}
+}
+
+/*
+ * Returns true if the loaded renderer supports instant live resizing
+ * without needing a full renderer restart.
+ */
+qboolean
+VID_HasFastResize(void)
+{
+	return (ref_active && re.Resize != NULL);
+}
+
+/*
+ * Dynamically resizes the client and renderer to match the window dimensions.
+ */
+void
+VID_Resize(int width, int height)
+{
+	if (width < 64 || height < 64)
+	{
+		return;
+	}
+
+	if (width == viddef.width && height == viddef.height)
+	{
+		return;
+	}
+
+	viddef.width = width;
+	viddef.height = height;
+
+	Cvar_SetValue("r_customwidth", (float)width);
+	Cvar_SetValue("r_customheight", (float)height);
+
+	if (ref_active)
+	{
+		if (re.Resize)
+		{
+			re.Resize(width, height);
+		}
+		else
+		{
+			VID_RequestRestart(RESTART_FULL);
+		}
+	}
+
+	Con_CheckResize();
+	SCR_DirtyScreen();
+	cl.force_refdef = true;
+	M_HandleResize();
 }
 
 /*

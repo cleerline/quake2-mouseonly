@@ -28,6 +28,7 @@
  */
 
 #include "../../common/header/common.h"
+#include "../header/client.h"
 #include "header/ref.h"
 
 #include <SDL2/SDL.h>
@@ -46,6 +47,7 @@ static int last_position_x = SDL_WINDOWPOS_UNDEFINED;
 static int last_position_y = SDL_WINDOWPOS_UNDEFINED;
 static SDL_Window* window = NULL;
 static qboolean initSuccessful = false;
+static qboolean in_live_resize = false;
 static char **displayindices = NULL;
 static int num_displays = 0;
 
@@ -373,6 +375,7 @@ void GLimp_GrabInput(qboolean grab);
 static void
 ShutdownGraphics(void)
 {
+	initSuccessful = false; // not initialized anymore
 	ClampDisplayIndexCvar();
 
 	if (window)
@@ -399,10 +402,48 @@ ShutdownGraphics(void)
 
 	// make sure that after vid_restart the refreshrate will be queried from SDL2 again.
 	glimp_refreshRate = -1;
-
-	initSuccessful = false; // not initialized anymore
 }
 // --------
+
+/*
+ * Live resize event watch so dragging window edges on Windows
+ * re-renders smoothly at the exact new resolution in real time.
+ */
+static int SDLCALL
+GLimp_LiveResizeEventWatch(void *userdata, SDL_Event *event)
+{
+	if (!event || event->type != SDL_WINDOWEVENT)
+	{
+		return 0;
+	}
+
+	if (event->window.event != SDL_WINDOWEVENT_SIZE_CHANGED)
+	{
+		return 0;
+	}
+
+	if (in_live_resize || !initSuccessful || !window || GetFullscreenType())
+	{
+		return 0;
+	}
+
+	if (event->window.windowID != SDL_GetWindowID(window))
+	{
+		return 0;
+	}
+
+	if (!VID_HasFastResize() || cls.disable_screen)
+	{
+		return 0;
+	}
+
+	in_live_resize = true;
+	GLimp_HandleWindowResize(event->window.data1, event->window.data2);
+	SCR_UpdateScreen();
+	in_live_resize = false;
+
+	return 0;
+}
 
 /*
  * Initializes the SDL video subsystem. Must
@@ -441,6 +482,8 @@ GLimp_Init(void)
 		Com_Printf("------------------------------------\n\n");
 	}
 
+	SDL_AddEventWatch(GLimp_LiveResizeEventWatch, NULL);
+
 	return true;
 }
 
@@ -452,6 +495,7 @@ GLimp_Init(void)
 void
 GLimp_Shutdown(void)
 {
+	SDL_DelEventWatch(GLimp_LiveResizeEventWatch, NULL);
 	ShutdownGraphics();
 
 	// SDL_INIT_VIDEO implies SDL_INIT_EVENTS
@@ -570,6 +614,26 @@ GLimp_InitGraphics(int fullscreen, int *pwidth, int *pheight)
 	{
 		flags |= fs_flag;
 	}
+	else
+	{
+		cvar_t *r_mode = Cvar_Get("r_mode", "4", CVAR_ARCHIVE);
+
+		if ((int)r_mode->value == -3)
+		{
+			if (width < 320)
+			{
+				width = 320;
+				*pwidth = width;
+			}
+			if (height < 240)
+			{
+				height = 240;
+				*pheight = height;
+			}
+
+			flags |= SDL_WINDOW_RESIZABLE;
+		}
+	}
 
 	/* Check for high dpi support. */
 	flags = Glimp_DetermineHighDPISupport(flags);
@@ -632,6 +696,11 @@ GLimp_InitGraphics(int fullscreen, int *pwidth, int *pheight)
 	}
 
 	last_flags = flags;
+
+	if (flags & SDL_WINDOW_RESIZABLE)
+	{
+		SDL_SetWindowMinimumSize(window, 320, 240);
+	}
 
 	/* Now that we've got a working window print its mode. */
 	int curdisplay = SDL_GetWindowDisplayIndex(window);
@@ -742,6 +811,49 @@ GLimp_GrabInput(qboolean grab)
 		Com_Printf("WARNING: Setting Relative Mousemode failed, reason: %s\n", SDL_GetError());
 		Com_Printf("         You should probably update to SDL 2.0.3 or newer!\n");
 	}
+
+	if (window != NULL && !GetFullscreenType() && (last_flags & SDL_WINDOW_RESIZABLE))
+	{
+		SDL_ShowCursor(grab ? SDL_DISABLE : SDL_ENABLE);
+	}
+}
+
+/*
+ * Handles dynamic window resizes when in resizable mode (r_mode -3).
+ */
+void
+GLimp_HandleWindowResize(int width, int height)
+{
+	int w = width;
+	int h = height;
+	cvar_t *r_mode;
+
+	if (!initSuccessful || !window || GetFullscreenType())
+	{
+		return;
+	}
+
+	r_mode = Cvar_Get("r_mode", "4", CVAR_ARCHIVE);
+	if ((int)r_mode->value != -3)
+	{
+		return;
+	}
+
+	if (last_flags & SDL_WINDOW_ALLOW_HIGHDPI)
+	{
+		re.GetDrawableSize(&w, &h);
+	}
+	else if (w <= 0 || h <= 0)
+	{
+		SDL_GetWindowSize(window, &w, &h);
+	}
+
+	if (w < 64 || h < 64)
+	{
+		return;
+	}
+
+	VID_Resize(w, h);
 }
 
 /*
