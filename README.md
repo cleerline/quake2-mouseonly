@@ -14,6 +14,20 @@ All features are implemented natively in the C client input, HUD, and menu subsy
 - **Frame-Rate Independent Smoothed Strafing** (consistent feel at 60–240+ FPS)
 - **Lightweight On-Screen HUD Indicators** (mode badge, 5-step throttle bar, `[FIRE]` / `[CROUCH]` status, and a 6-way Radial Wheel)
 - **Clean Toggle Back to Vanilla Controls** (`mo_enable 0` restores standard Yamagi Quake II mouse + keyboard behavior)
+- **Resizable Window Graphics Mode (`[Resizable ]` / `r_mode -3`)** — drag any window edge/corner (or maximize/snap) and Quake II renders natively at the exact window resolution in real time (e.g., `1279×467`) without restarting the renderer
+
+---
+
+## Resizable Window Mode
+
+Enable live dynamic resolution scaling anytime:
+
+1. Open **Video → video mode**, select **`[Resizable ]`**, and click **apply** (automatically switches to windowed mode), **or**
+2. Run `r_mode -3; vid_fullscreen 0; vid_restart` in the console.
+
+- Dragging any window border or corner re-renders the 3D scene, HUD, console, and open menus live at the exact pixel dimensions (`ref_gl3`, `ref_gles3`, and `ref_gl1` update instantly with zero reload; `ref_soft` cleanly restarts to the new size).
+- Your last resized dimensions are saved automatically to `r_customwidth` and `r_customheight`.
+- When opening menus or the console in resizable mode, the OS mouse cursor becomes visible so you can easily grab window edges, then hides again during gameplay.
 
 ---
 
@@ -88,6 +102,7 @@ All settings are saved automatically in `config.cfg` and exposed in **Options �
 | `mo_strafe_sens` | `1.5` | `0.5`–`5.0` strafe responsiveness multiplier |
 | `mo_doubleclick_ms` | `320` | `150`–`600` double-click window (ms) for opening Pause Menu |
 | `mo_hud` | `1` | `0` = Hide, `1` = Show HUD mode badge, throttle bar & radial overlay |
+| `r_mode` | `4` | Set to `-3` (with `vid_fullscreen 0`) for **Resizable Window Mode**; last size persists in `r_customwidth` / `r_customheight` |
 
 ---
 
